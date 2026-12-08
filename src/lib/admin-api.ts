@@ -1,10 +1,7 @@
 // src/lib/admin-api.ts
 import type { AdminUser } from "@/hooks/useAdminUser";
 
-const ADMIN_WORKER_URL =
-  process.env.ADMIN_WORKER_URL ||
-  process.env.NEXT_PUBLIC_ADMIN_WORKER_URL ||
-  "";
+const ADMIN_WORKER_URL =  process.env.NEXT_PUBLIC_ADMIN_WORKER_URL;
 
 export interface PaginationMeta {
   before: string | null;
@@ -31,19 +28,36 @@ async function callAdminApi<T>(
 
   const token = await getAccessToken();
   if (!token) { throw new Error("Jeton d'accès non disponible ou session expirée."); }
-
-  const response = await fetch(`${ADMIN_WORKER_URL}${endpoint}`, {
+  
+  let response: Response;
+  try {
+    response = await fetch(`${ADMIN_WORKER_URL}${endpoint}`, {
     ...options,
+  /*const response = await fetch(`${ADMIN_WORKER_URL}${endpoint}`, {
+    ...options,*/
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
       ...options.headers,
     },
-  });
+    });
+  } catch (networkError) {
+    console.error("admin-api.ts/callAdminApi Erreur réseau / CORS lors du fetch :", networkError);
+    throw new Error(
+    `Impossible de joindre le Worker Admin (${ADMIN_WORKER_URL}). Vérifiez CORS ou l'URL.`
+    );
+  }
 
   if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error( errorData.message || errorData.error || `Erreur API HTTP ${response.status}` );
+    const rawText = await response.text();
+    let errorData: any = {};
+    try { errorData = JSON.parse(rawText); } catch { errorData = { error: rawText }; }
+    // Affiche la clé "details" si le Worker la renvoie
+    const errorMessage = errorData.details  ? `callAdminApi: ${errorData.error} (${errorData.details})`
+      : errorData.message || errorData.error || `callAdminApi: Erreur HTTP ${response.status}`;
+    throw new Error(errorMessage);
+    /*const errorData = await response.json().catch(() => ({}));
+    throw new Error( errorData.message || errorData.error || `Erreur HTTP ${response.status}` );*/
   }
   return response.json();
 }

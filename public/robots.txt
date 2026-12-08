@@ -1,5 +1,5 @@
-# fichier 101poils/public/robots.txt
+# fichier site-toilettage-next/public/robots.txt
 # https://www.robotstxt.org/robotstxt.html
 User-agent: *
-Disallow:
-Sitemap: https://101poils.fvchtsoft.com/sitemap.xml
+Allow: /
+Sitemap: https://300poils.com/sitemap.xml
